@@ -1,55 +1,49 @@
 
 const express = require("express");
-const OpenAI = require("openai");
-require("dotenv").config();
-
 const app = express();
-app.use(express.json({ limit: "10mb" }));
+
+app.use(express.json());
 app.use(express.static("public"));
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY
-});
+const lessons = {
+  "natural selection": `
+NATURAL SELECTION
 
-app.post("/api/study", async (req, res) => {
-  try {
-    const { topic, notes, style } = req.body;
+Natural selection is the process where organisms with useful inherited characteristics are more likely to survive and reproduce.
 
-    if (!topic && !notes) {
-      return res.status(400).json({
-        error: "Enter a topic or paste your notes."
-      });
-    }
+KEY POINTS:
+1. Individuals in a species have variations.
+2. Some variations give survival advantages.
+3. Organisms with advantages are more likely to reproduce.
+4. Useful characteristics can become more common over generations.
 
-    const prompt = `
-You are LUMEN, a friendly and intelligent AI study tutor.
+EXAMPLE:
+Some insects have colouring that helps them blend into their environment.
 
-Topic: ${topic || "Based on the supplied notes"}
-Study material: ${notes || "No notes supplied"}
-Learning method: ${style || "Explain simply"}
+QUIZ:
+1. What is natural selection?
+2. What is variation?
+3. Why can camouflage be useful?
+4. What is an inherited characteristic?
+5. How can useful characteristics become more common?
+  `
+};
 
-Teach the student clearly at Cambridge Year 9 level.
-Use simple explanations, examples and headings.
-Then provide five practice questions with answers at the end.
-Encourage understanding rather than memorisation.
-`;
+app.post("/api/study", (req, res) => {
+  const topic = (req.body.topic || "").toLowerCase().trim();
+  const notes = req.body.notes || "";
 
-    const response = await client.responses.create({
-      model: "gpt-4.1-mini",
-      input: prompt
-    });
-
-    res.json({ answer: response.output_text });
-
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({
-      error: "LUMEN could not generate your lesson. Check the server setup."
-    });
+  if (!topic && !notes) {
+    return res.status(400).json({ error: "Enter a topic or notes." });
   }
+
+  const answer = lessons[topic] ||
+    (notes
+      ? "YOUR STUDY NOTES\n\n" + notes +
+        "\n\nKEY TASKS:\n1. Identify the main ideas.\n2. Explain each idea in your own words.\n3. Create flashcards.\n4. Test yourself."
+      : "LUMEN FREE MODE\n\nNo prepared lesson exists for this topic yet. Try Natural selection or paste your own notes.");
+
+  res.json({ answer });
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`LUMEN is running on port ${PORT}`);
-});
+app.listen(process.env.PORT || 3000);
