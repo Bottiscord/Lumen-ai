@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LUMEN AI — Learn Smarter</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0c0a16;color:#f5f2ff;font-family:Arial,sans-serif}
+header{padding:22px 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #29243b}
+.logo{font-size:25px;font-weight:800;letter-spacing:4px;color:#c5a5ff}
+header span{color:#aaa;font-size:13px}
+main{max-width:1000px;margin:45px auto;padding:0 20px}
+h1{font-size:38px;margin-bottom:8px}
+.subtitle{color:#aaa;margin-bottom:30px}
+.panel{background:#171326;border:1px solid #302747;border-radius:17px;padding:24px;margin:18px 0}
+label{display:block;margin:15px 0 8px;color:#d8c8ff}
+input,textarea,select{width:100%;padding:14px;border-radius:9px;border:1px solid #403653;background:#0e0b19;color:white;font-size:15px}
+textarea{min-height:120px;resize:vertical}
+button{border:0;border-radius:9px;padding:13px 19px;background:#9b70ed;color:white;font-weight:bold;cursor:pointer;margin:8px 5px 0 0}
+button:hover{background:#8053d1}
+button.secondary{background:#302747}
+#result{white-space:pre-wrap;line-height:1.7;color:#e5ddf5}
+.status{color:#bda0ff;font-size:14px}
+footer{text-align:center;color:#777;padding:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:15px}
+.small{color:#aaa;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">LUMEN</div>
+ <span>YOUR PERSONAL AI LEARNING SPACE</span>
+</header>
+
+<main>
+ <h1>Learn smarter. Go further.</h1>
+ <p class="subtitle">Turn difficult topics into lessons you can understand.</p>
+
+ <section class="panel">
+  <h2>📚 Create a study session</h2>
+  <label for="topic">What are you studying?</label>
+  <input id="topic" placeholder="e.g. Natural selection">
+
+  <label for="notes">Paste your notes or learning material</label>
+  <textarea id="notes" placeholder="Paste your notes here..."></textarea>
+
+  <label for="style">Choose your learning method</label>
+  <select id="style">
+   <option>Explain simply with examples</option>
+   <option>Teach me step by step</option>
+   <option>Give me a summary and key points</option>
+   <option>Test me with questions</option>
+   <option>Use the Feynman technique</option>
+   <option>Give me memory tricks</option>
+   <option>Create a revision lesson</option>
+  </select>
+
+  <button onclick="study()">✨ Start learning</button>
+  <p class="status" id="status">Ready when you are.</p>
+ </section>
+
+ <section class="panel">
+  <h2>🧠 Your learning space</h2>
+  <div id="result">Your lesson will appear here after you start a study session.</div>
+  <button class="secondary" onclick="speak()">🔊 Read aloud</button>
+  <button class="secondary" onclick="stopSpeaking()">Stop voice</button>
+  <button class="secondary" onclick="copyLesson()">Copy lesson</button>
+ </section>
+
+ <div class="grid">
+  <section class="panel">
+   <h3>🎯 Focus reminder</h3>
+   <p>Stay focused, take breaks and keep making progress.</p>
+   <p class="small">Put God first in your studies and daily life.</p>
+  </section>
+  <section class="panel">
+   <h3>⏱️ Study timer</h3>
+   <p id="timer">00:00:00</p>
+   <p class="small">Time this page has been open.</p>
+  </section>
+ </div>
+</main>
+
+<footer>LUMEN AI · Learn with purpose.</footer>
+
+<script>
+async function study(){
+ const topic=document.getElementById("topic").value.trim();
+ const notes=document.getElementById("notes").value.trim();
+ const style=document.getElementById("style").value;
+ const status=document.getElementById("status");
+ const result=document.getElementById("result");
+
+ if(!topic && !notes){
+  status.textContent="Please enter a topic or paste your notes.";
+  return;
+ }
+
+ status.textContent="LUMEN is preparing your lesson...";
+ result.textContent="Please wait...";
+
+ try{
+  const response=await fetch("/api/study",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({topic,notes,style})
+  });
+
+  const data=await response.json();
+  if(!response.ok) throw new Error(data.error || "Something went wrong.");
+
+  result.textContent=data.answer || data.output_text || JSON.stringify(data,null,2);
+  status.textContent="Your lesson is ready!";
+ }catch(error){
+  result.textContent="Could not connect to the AI server.\n\n"+error.message;
+  status.textContent="Connection problem.";
+ }
+}
+
+function speak(){
+ const text=document.getElementById("result").innerText;
+ if(!text.trim()) return;
+ speechSynthesis.cancel();
+ const voice=new SpeechSynthesisUtterance(text);
+ voice.rate=0.95;
+ speechSynthesis.speak(voice);
+}
+
+function stopSpeaking(){
+ speechSynthesis.cancel();
+}
+
+function copyLesson(){
+ const text=document.getElementById("result").innerText;
+ navigator.clipboard.writeText(text).then(()=>{
+  document.getElementById("status").textContent="Lesson copied!";
+ }).catch(()=>{
+  document.getElementById("status").textContent="Copy was unavailable.";
+ });
+}
+
+let seconds=0;
+setInterval(()=>{
+ seconds++;
+ const h=String(Math.floor(seconds/3600)).padStart(2,"0");
+ const m=String(Math.floor(seconds%3600/60)).padStart(2,"0");
+ const s=String(seconds%60).padStart(2,"0");
+ document.getElementById("timer").textContent=`${h}:${m}:${s}`;
+},1000);
+</script>
+</body>
+</html>
